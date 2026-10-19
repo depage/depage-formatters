@@ -20,7 +20,6 @@ class DateNatural
         }
         if ($date instanceof \DateTime) {
             $now = new \DateTime("now");
-            $tomorrow = new \DateTime("tomorrow");
             $yesterday = new \DateTime("yesterday");
 
             $date_ti = $date->getTimestamp();
@@ -34,17 +33,7 @@ class DateNatural
             $time = ", " . $date->format("H:i");
         }
 
-        if ($diff < -172800) {
-            return _("until ") . \Depage\Html\Html::formatDate($date, \IntlDateFormatter::SHORT);
-        } elseif ($date->format("Ymd") == $tomorrow->format("Ymd")) {
-            return _("tomorrow") . $time;
-        } elseif ($diff < -3600) {
-            $diff = round(-$diff / 60 / 60);
-            return sprintf(ngettext("in the next hour", "in the next %d hours", $diff), $diff); // date diff: in hours
-        } elseif ($diff < -60) {
-            $diff = round(-$diff / 60);
-            return sprintf(ngettext("in the next minute", "in the next %d minutes", $diff), $diff); // date diff: in minutes
-        } elseif ($diff < 1) {
+        if ($diff < 1) {
             return _("now"); // date diff: now
         } elseif ($diff < 60) {
             return _("just now"); // date diff: just now
@@ -57,25 +46,26 @@ class DateNatural
         } elseif ($date->format("Ymd") == $yesterday->format("Ymd")) {
             return _("Yesterday") . $time;
         } elseif ($diff < 604800) {
-            return _("last") . " " . _($date->format('l')) . $time;
+            return _($date->format('l')) . $time;
+
+            // Keep to have names localized by gettext script
+            if (false) {
+                _("Monday");
+                _("Tuesday");
+                _("Wednesday");
+                _("Thursday");
+                _("Friday");
+                _("Saturday");
+                _("Sunday");
+            }
         } else if ($diff < 691200) {
             $diff = round($diff / 60 / 60 / 24 / 7);
             return ($diff == 1 ? sprintf(_("%d week ago"), $diff) : sprintf(_("%d weeks ago"), $diff)) . $time; // date diff: in weeks
         } else if ($date->format('Y') == $now->format('Y')) {
-            return \Depage\Html\Html::formatDate($date, 'd. MMM') . $time;
+            return \Depage\Html\Html::formatDate($date, 'd. MMMM') . $time;
         } else {
-            // Full Date dd. MMM YY
-            return \Depage\Html\Html::formatDate($date, \IntlDateFormatter::SHORT);
+            return \Depage\Html\Html::formatDate($date, 'dd. MMMM YYYY') . $time;
         }
-
-        // Keep to have names localized by gettext script
-        _("Monday");
-        _("Tuesday");
-        _("Wednesday");
-        _("Thursday");
-        _("Friday");
-        _("Saturday");
-        _("Sunday");
     }
     // }}}
 }
