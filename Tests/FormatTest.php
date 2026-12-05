@@ -89,17 +89,48 @@ class FormatTest extends TestCase
         $this->assertSame("05. December 2024", $result);
     }
     // }}}
+    // {{{ setLocaleOrFail()
+    /**
+     * @brief try to set one of the given locales, skip the test if none works
+     *
+     * @param  array $candidates locale names to try, in order of preference
+     * @return string the locale that was successfully set
+     **/
+    private function setLocaleOrFail(array $candidates): string
+    {
+        $original = setlocale(LC_ALL, null);
+
+        foreach ($candidates as $candidate) {
+            if (@setlocale(LC_ALL, $candidate) !== false) {
+                // verify the locale actually took effect — some environments
+                // (e.g. sandboxed containers) accept the locale name but do
+                // not apply it, leaving setlocale(LC_ALL, null) at "C"
+                $current = setlocale(LC_ALL, null);
+                if ($current !== false && $current !== "" && $current !== "C" && $current !== "POSIX") {
+                    return $current;
+                }
+            }
+        }
+
+        // restore the original locale before skipping
+        if ($original !== null) {
+            setlocale(LC_ALL, $original);
+        }
+
+        $this->markTestSkipped(
+            "none of the locales [" . implode(", ", $candidates) . "] are available"
+        );
+    }
+    // }}}
     // {{{ testFormatDateLocaleEnUs()
     /**
      * @brief with en_US locale, dates are formatted in English
      **/
     public function testFormatDateLocaleEnUs(): void
     {
-        if (@setlocale(LC_ALL, "en_US.UTF-8") === false || setlocale(LC_ALL, null) !== "en_US.UTF-8") {
-            $this->markTestSkipped("en_US.UTF-8 locale not available or not effective");
-        }
+        $this->setLocaleOrFail(["en_US.UTF-8", "en_US.utf8", "en_US"]);
 
-        $date = new \DateTime("2024-12-5 20:29:00");
+        $date = new \DateTime("2024-12-05 20:29:00");
 
         $this->assertSame("December 05, 2024", Format::formatDate($date, 'MMMM dd, YYYY'));
         $this->assertSame("05. December 2024", Format::formatDate($date, 'dd. MMMM YYYY'));
@@ -111,9 +142,7 @@ class FormatTest extends TestCase
      **/
     public function testFormatDateLocaleDeDe(): void
     {
-        if (@setlocale(LC_ALL, "de_DE.UTF-8") === false || setlocale(LC_ALL, null) !== "de_DE.UTF-8") {
-            $this->markTestSkipped("de_DE.UTF-8 locale not available or not effective");
-        }
+        $this->setLocaleOrFail(["de_DE.UTF-8", "de_DE.utf8", "de_DE", "German"]);
 
         $date = new \DateTime("2024-12-05 20:29:00");
 
@@ -150,9 +179,7 @@ class FormatTest extends TestCase
      **/
     public function testFormatNumberLocaleDeDe(): void
     {
-        if (@setlocale(LC_ALL, "de_DE.UTF-8") === false || setlocale(LC_ALL, null) !== "de_DE.UTF-8") {
-            $this->markTestSkipped("de_DE.UTF-8 locale not available or not effective");
-        }
+        $this->setLocaleOrFail(["de_DE.UTF-8", "de_DE.utf8", "de_DE", "German"]);
 
         // de_DE uses dot as thousands separator and comma as decimal separator
         $this->assertSame("1.234,5", Format::formatNumber(1234.5));
