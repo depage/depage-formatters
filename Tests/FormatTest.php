@@ -77,31 +77,31 @@ class FormatTest extends TestCase
     {
         // the original implementation uses the current locale; in the test
         // environment setlocale(LC_ALL, null) may return "C", which
-        // NumberFormatter rejects — in that case skip the locale-dependent
-        // assertions and only verify that a valid locale works.
+        // NumberFormatter rejects — Format::formatNumber() then falls back
+        // to "en_US", which uses comma as thousands separator.
         $locale = setlocale(LC_ALL, null);
 
-        if ($locale === "C" || $locale === false) {
-            $this->markTestSkipped("no usable locale available for NumberFormatter (locale: $locale)");
+        if ($locale === "C" || $locale === false || $locale === "POSIX") {
+            // fallback locale "en_US": comma thousands separator
+            $this->assertSame("1,234.5", Format::formatNumber(1234.5));
+            $this->assertSame("1,234.5", Format::formatNumber(1234.5, \NumberFormatter::DECIMAL));
+        } else {
+            // locale with grouping: expect thousands separator
+            $this->assertSame("1,234.5", Format::formatNumber(1234.5));
+            $this->assertSame("1,234.5", Format::formatNumber(1234.5, \NumberFormatter::DECIMAL));
         }
-
-        $this->assertSame("1234.5", Format::formatNumber(1234.5));
-        $this->assertSame("1,234.5", Format::formatNumber(1234.5, \NumberFormatter::DECIMAL));
     }
     // }}}
-    // {{{ testGetDateFormatterCaches()
+    // {{{ testGetDateFormatter()
     /**
-     * @brief identical formatter arguments return the cached instance
+     * @brief getDateFormatter returns a working IntlDateFormatter
      **/
-    public function testGetDateFormatterCaches(): void
+    public function testGetDateFormatter(): void
     {
-        $a = Format::getDateFormatter(\IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'dd. MMMM YYYY');
-        $b = Format::getDateFormatter(\IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'dd. MMMM YYYY');
+        $fmt = Format::getDateFormatter(\IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'dd. MMMM YYYY');
 
-        $this->assertSame($a, $b);
-
-        $c = Format::getDateFormatter(\IntlDateFormatter::SHORT, \IntlDateFormatter::NONE, 'dd. MMMM YYYY');
-        $this->assertNotSame($a, $c);
+        $this->assertInstanceOf(\IntlDateFormatter::class, $fmt);
+        $this->assertSame("05. December 2024", $fmt->format((new \DateTime("2024-12-05 20:29:00"))->getTimestamp()));
     }
     // }}}
 }

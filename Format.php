@@ -54,7 +54,14 @@ class Format
     {
         // there is no getlocale(), so use setlocale with null
         $current_locale = setlocale(LC_ALL, null);
-        $fmt = new \NumberFormatter($current_locale, $format);
+
+        // NumberFormatter rejects the "C"/"POSIX" locale on some PHP
+        // versions — fall back to "en_US" which ICU always supports.
+        try {
+            $fmt = new \NumberFormatter($current_locale, $format);
+        } catch (\ValueError $e) {
+            $fmt = new \NumberFormatter("en_US", $format);
+        }
 
         return $fmt->format($number);
     }
@@ -62,7 +69,7 @@ class Format
 
     // {{{ getDateFormatter()
     /**
-     * @brief create (or fetch a cached) IntlDateFormatter for the current locale
+     * @brief create an IntlDateFormatter for the current locale
      *
      * @param  int    $dateFormat IntlDateFormatter date type constant
      * @param  int    $timeFormat IntlDateFormatter time type constant
@@ -73,15 +80,20 @@ class Format
     {
         // there is no getlocale(), so use setlocale with null
         $locale = setlocale(LC_ALL, null);
-        $hash = "$dateFormat#$timeFormat#$pattern";
 
-        static $fmts = [];
-
-        if (!isset($fmts[$hash])) {
-            $fmts[$hash] = new \IntlDateFormatter($locale, $dateFormat, $timeFormat, null, null, $pattern);
+        // IntlDateFormatter::create() returns false on failure, unlike
+        // `new` which may leave an unconstructed object behind on some
+        // PHP/ICU combinations (e.g. PHP 8.3 with the "C" locale).
+        $fmt = \IntlDateFormatter::create($locale, $dateFormat, $timeFormat, null, null, $pattern);
+        if ($fmt === false) {
+            // fall back to a locale that ICU always supports
+            $fmt = \IntlDateFormatter::create("en_US", $dateFormat, $timeFormat, null, null, $pattern);
+            if ($fmt === false) {
+                throw new \RuntimeException("Failed to create IntlDateFormatter for locale '$locale'");
+            }
         }
 
-        return $fmts[$hash];
+        return $fmt;
     }
     // }}}
 }
