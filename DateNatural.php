@@ -62,36 +62,10 @@ class DateNatural
             $diff = round($diff / 60 / 60 / 24 / 7);
             return ($diff == 1 ? sprintf(_("%d week ago"), $diff) : sprintf(_("%d weeks ago"), $diff)) . $time; // date diff: in weeks
         } else if ($date->format('Y') == $now->format('Y')) {
-            return $this->formatDate($date, 'd. MMMM') . $time;
+            return Format::formatDate($date, 'd. MMMM') . $time;
         } else {
-            return $this->formatDate($date, 'dd. MMMM YYYY') . $time;
+            return Format::formatDate($date, 'dd. MMMM YYYY') . $time;
         }
-    }
-    // }}}
-
-    // {{{ formatDate()
-    /**
-     * @brief format a date according to an ICU pattern
-     *
-     * Formerly \Depage\Html\Html::formatDate() — duplicated here to keep
-     * the package free of circular dependencies on depage/html.
-     *
-     * @param  \DateTimeInterface $date
-     * @param  string             $pattern ICU date pattern, e.g. 'dd. MMMM YYYY'
-     * @return string
-     **/
-    private function formatDate($date, $pattern)
-    {
-        $formatter = new \IntlDateFormatter(
-            setlocale(LC_ALL, null),
-            \IntlDateFormatter::LONG,
-            \IntlDateFormatter::NONE,
-            null,
-            null,
-            $pattern
-        );
-
-        return $formatter->format($date->getTimestamp());
     }
     // }}}
 }

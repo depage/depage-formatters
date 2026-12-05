@@ -1,0 +1,88 @@
+<?php
+/**
+ * @file    Format.php
+ * @brief   General purpose formatters (dates, numbers)
+ *
+ * Moved from Depage\Html\Html (see the @todo comments that were there).
+ *
+ * @author  Frank Hellenkamp <jonas@depage.net>
+ */
+namespace Depage\Formatters;
+
+class Format
+{
+    // {{{ formatDate()
+    /**
+     * @brief format a date according to the given formats or pattern
+     *
+     * @param  \DateTime|int|string $date either a DateTime object, a timestamp or a date string
+     * @param  mixed $date_format IntlDateFormatter constant (e.g. \IntlDateFormatter::LONG) or an ICU pattern; a non-integer value is treated as $pattern
+     * @param  int   $time_format IntlDateFormatter constant
+     * @param  string $pattern    ICU pattern, only used when $date_format is an integer
+     * @return string
+     **/
+    public static function formatDate($date, $date_format = \IntlDateFormatter::LONG, $time_format = \IntlDateFormatter::SHORT, $pattern = null)
+    {
+        if (!is_integer($date_format)) {
+            $pattern = $date_format;
+            $date_format = \IntlDateFormatter::LONG;
+        }
+
+        $fmt = self::getDateFormatter($date_format, $time_format, $pattern);
+
+        if ($date instanceof \DateTimeInterface) {
+            $timestamp = $date->getTimestamp();
+        } elseif (is_string($date)) {
+            $timestamp = strtotime($date);
+        } else {
+            $timestamp = $date;
+        }
+
+        return $fmt->format($timestamp);
+    }
+    // }}}
+
+    // {{{ formatNumber()
+    /**
+     * @brief format a number according to the given NumberFormatter style
+     *
+     * @param  mixed $number
+     * @param  int   $format NumberFormatter style constant (e.g. \NumberFormatter::DECIMAL)
+     * @return string
+     **/
+    public static function formatNumber($number, $format = \NumberFormatter::DECIMAL)
+    {
+        // there is no getlocale(), so use setlocale with null
+        $current_locale = setlocale(LC_ALL, null);
+        $fmt = new \NumberFormatter($current_locale, $format);
+
+        return $fmt->format($number);
+    }
+    // }}}
+
+    // {{{ getDateFormatter()
+    /**
+     * @brief create (or fetch a cached) IntlDateFormatter for the current locale
+     *
+     * @param  int    $dateFormat IntlDateFormatter date type constant
+     * @param  int    $timeFormat IntlDateFormatter time type constant
+     * @param  string $pattern    ICU pattern
+     * @return \IntlDateFormatter
+     **/
+    public static function getDateFormatter($dateFormat, $timeFormat, $pattern)
+    {
+        // there is no getlocale(), so use setlocale with null
+        $locale = setlocale(LC_ALL, null);
+        $hash = "$dateFormat#$timeFormat#$pattern";
+
+        static $fmts = [];
+
+        if (!isset($fmts[$hash])) {
+            $fmts[$hash] = new \IntlDateFormatter($locale, $dateFormat, $timeFormat, null, null, $pattern);
+        }
+
+        return $fmts[$hash];
+    }
+    // }}}
+}
+/* vim:set ft=php sw=4 sts=4 fdm=marker et : */
