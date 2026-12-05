@@ -17,9 +17,29 @@ use Depage\Formatters\Format;
  * These were formerly Depage\Html\Html::formatDate() and
  * Depage\Html\Html::formatNumber(); the tests verify that the moved
  * code behaves identically to the original implementation.
+ *
+ * The formatters use the current locale (setlocale(LC_ALL, null)), so
+ * the expected output depends on which locale is active. The tests
+ * below cover both the "C"/fallback case (en_US output) and explicit
+ * locales (en_US, de_DE) via setlocale().
  **/
 class FormatTest extends TestCase
 {
+    /** @var string|null original locale, restored after each test **/
+    private $originalLocale = null;
+
+    protected function setUp(): void
+    {
+        $this->originalLocale = setlocale(LC_ALL, null);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->originalLocale !== null) {
+            setlocale(LC_ALL, $this->originalLocale);
+        }
+    }
+
     // {{{ testFormatDateWithPattern()
     /**
      * @brief a non-integer $date_format is treated as an ICU pattern
@@ -69,6 +89,38 @@ class FormatTest extends TestCase
         $this->assertSame("05. December 2024", $result);
     }
     // }}}
+    // {{{ testFormatDateLocaleEnUs()
+    /**
+     * @brief with en_US locale, dates are formatted in English
+     **/
+    public function testFormatDateLocaleEnUs(): void
+    {
+        if (@setlocale(LC_ALL, "en_US.UTF-8") === false || setlocale(LC_ALL, null) !== "en_US.UTF-8") {
+            $this->markTestSkipped("en_US.UTF-8 locale not available or not effective");
+        }
+
+        $date = new \DateTime("2024-12-5 20:29:00");
+
+        $this->assertSame("December 05, 2024", Format::formatDate($date, 'MMMM dd, YYYY'));
+        $this->assertSame("05. December 2024", Format::formatDate($date, 'dd. MMMM YYYY'));
+    }
+    // }}}
+    // {{{ testFormatDateLocaleDeDe()
+    /**
+     * @brief with de_DE locale, dates are formatted in German
+     **/
+    public function testFormatDateLocaleDeDe(): void
+    {
+        if (@setlocale(LC_ALL, "de_DE.UTF-8") === false || setlocale(LC_ALL, null) !== "de_DE.UTF-8") {
+            $this->markTestSkipped("de_DE.UTF-8 locale not available or not effective");
+        }
+
+        $date = new \DateTime("2024-12-05 20:29:00");
+
+        $this->assertSame("05. Dezember 2024", Format::formatDate($date, 'dd. MMMM YYYY'));
+        $this->assertSame("5. Dezember", Format::formatDate($date, 'd. MMMM'));
+    }
+    // }}}
     // {{{ testFormatNumber()
     /**
      * @brief numbers are formatted with NumberFormatter
@@ -92,6 +144,20 @@ class FormatTest extends TestCase
         }
     }
     // }}}
+    // {{{ testFormatNumberLocaleDeDe()
+    /**
+     * @brief with de_DE locale, numbers use dot as thousands separator
+     **/
+    public function testFormatNumberLocaleDeDe(): void
+    {
+        if (@setlocale(LC_ALL, "de_DE.UTF-8") === false || setlocale(LC_ALL, null) !== "de_DE.UTF-8") {
+            $this->markTestSkipped("de_DE.UTF-8 locale not available or not effective");
+        }
+
+        // de_DE uses dot as thousands separator and comma as decimal separator
+        $this->assertSame("1.234,5", Format::formatNumber(1234.5));
+    }
+    // }}}
     // {{{ testGetDateFormatter()
     /**
      * @brief getDateFormatter returns a working IntlDateFormatter
@@ -102,6 +168,39 @@ class FormatTest extends TestCase
 
         $this->assertInstanceOf(\IntlDateFormatter::class, $fmt);
         $this->assertSame("05. December 2024", $fmt->format((new \DateTime("2024-12-05 20:29:00"))->getTimestamp()));
+    }
+    // }}}
+    // {{{ testGetIcuLocaleFallback()
+    /**
+     * @brief getIcuLocale maps "C"/"POSIX" to "en_US" and strips charset suffixes
+     **/
+    public function testGetIcuLocaleFallback(): void
+    {
+        // save and restore the locale around each sub-test
+        $saved = setlocale(LC_ALL, null);
+
+        try {
+            setlocale(LC_ALL, "C");
+            $this->assertSame("en_US", Format::getIcuLocale());
+
+            setlocale(LC_ALL, "POSIX");
+            $this->assertSame("en_US", Format::getIcuLocale());
+
+            setlocale(LC_ALL, "C.UTF-8");
+            $this->assertSame("en_US", Format::getIcuLocale());
+
+            setlocale(LC_ALL, "en_US.UTF-8");
+            $this->assertSame("en_US", Format::getIcuLocale());
+
+            // de_DE may not be effective in all environments (e.g. sandboxed
+            // CI runners without full locale data) — only assert when the
+            // locale actually took effect
+            if (@setlocale(LC_ALL, "de_DE.UTF-8") !== false && setlocale(LC_ALL, null) === "de_DE.UTF-8") {
+                $this->assertSame("de_DE", Format::getIcuLocale());
+            }
+        } finally {
+            setlocale(LC_ALL, $saved);
+        }
     }
     // }}}
 }

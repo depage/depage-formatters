@@ -52,13 +52,12 @@ class Format
      **/
     public static function formatNumber($number, $format = \NumberFormatter::DECIMAL)
     {
-        // there is no getlocale(), so use setlocale with null
-        $current_locale = setlocale(LC_ALL, null);
+        $locale = self::getIcuLocale();
 
         // NumberFormatter rejects the "C"/"POSIX" locale on some PHP
-        // versions — fall back to "en_US" which ICU always supports.
+        // versions — getIcuLocale() already maps those to "en_US".
         try {
-            $fmt = new \NumberFormatter($current_locale, $format);
+            $fmt = new \NumberFormatter($locale, $format);
         } catch (\ValueError $e) {
             $fmt = new \NumberFormatter("en_US", $format);
         }
@@ -78,12 +77,12 @@ class Format
      **/
     public static function getDateFormatter($dateFormat, $timeFormat, $pattern)
     {
-        // there is no getlocale(), so use setlocale with null
-        $locale = setlocale(LC_ALL, null);
+        $locale = self::getIcuLocale();
 
         // IntlDateFormatter::create() returns false on failure, unlike
         // `new` which may leave an unconstructed object behind on some
-        // PHP/ICU combinations (e.g. PHP 8.3 with the "C" locale).
+        // PHP/ICU combinations (e.g. PHP 8.3 with the "C" locale, see
+        // https://github.com/php/php-src/issues/12943).
         $fmt = \IntlDateFormatter::create($locale, $dateFormat, $timeFormat, null, null, $pattern);
         if ($fmt === false) {
             // fall back to a locale that ICU always supports
@@ -94,6 +93,43 @@ class Format
         }
 
         return $fmt;
+    }
+    // }}}
+
+    // {{{ getIcuLocale()
+    /**
+     * @brief determine a locale string that ICU accepts
+     *
+     * setlocale(LC_ALL, null) returns "C" or "POSIX" when no locale is
+     * configured (e.g. in CI containers). ICU does not accept those as
+     * valid locales and IntlDateFormatter may create an unconstructed
+     * object or throw, depending on the PHP/ICU version (see
+     * https://github.com/php/php-src/issues/12943).
+     *
+     * This helper canonicalizes the locale and falls back to "en_US"
+     * when the current locale is not usable with ICU.
+     *
+     * @return string a locale string accepted by IntlDateFormatter
+     **/
+    public static function getIcuLocale()
+    {
+        // there is no getlocale(), so use setlocale with null
+        $locale = setlocale(LC_ALL, null);
+
+        if ($locale === false || $locale === "") {
+            return "en_US";
+        }
+
+        // strip charset suffixes (e.g. "C.UTF-8" => "C", "en_US.UTF-8" => "en_US")
+        // ICU rejects POSIX-style charset specifiers in some PHP versions
+        $locale = preg_replace('/\..*$/', '', $locale);
+
+        // "C" and "POSIX" are not valid ICU locales
+        if (strcasecmp($locale, "C") === 0 || strcasecmp($locale, "POSIX") === 0) {
+            return "en_US";
+        }
+
+        return $locale;
     }
     // }}}
 }
