@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    FormatTest.php
+ * @file    Tests/FormatTest.php
  * @brief   tests for the general purpose formatters
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

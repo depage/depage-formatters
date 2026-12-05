@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    TimeNaturalTest.php
+ * @file    Tests/TimeNaturalTest.php
  * @brief   tests for the natural time formatter
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    DateNaturalTest.php
+ * @file    Tests/DateNaturalTest.php
  * @brief   tests for the natural date formatter
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

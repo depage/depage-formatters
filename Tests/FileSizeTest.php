@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    FileSizeTest.php
+ * @file    Tests/FileSizeTest.php
  * @brief   tests for the filesize formatter
  *
  * @author  Frank Hellenkamp <jonas@depage.net>

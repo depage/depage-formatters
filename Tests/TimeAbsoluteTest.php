@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    TimeAbsoluteTest.php
+ * @file    Tests/TimeAbsoluteTest.php
  * @brief   tests for the absolute time formatter
  *
  * @author  Frank Hellenkamp <jonas@depage.net>
